@@ -1,4 +1,5 @@
-// Package mcp is a dependency-free stdio JSON-RPC 2.0 MCP server exposing
+// Package mcp is gti-lookup's stdio MCP server, speaking both eras of the
+// protocol through nlink-jp/mcp's server.ToolServer (ADR-0001), exposing
 // search_threats, get_threat, get_threat_related, lookup_ioc,
 // get_ioc_related, cache_status and get_usage over the shared engine.
 //
@@ -11,5 +12,6 @@
 // field (accounted, escapable via description_max) because this is where a
 // result enters a model's context — the engine and the CLI stay complete.
 //
-// MCP has no protocol-level cancel; a closing stdin is the shutdown signal.
+// The server ends at end of input, answering every request that arrived, or
+// on SIGINT or SIGTERM; notifications/cancelled cancels the one call it names.
 package mcp

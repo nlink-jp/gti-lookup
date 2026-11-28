@@ -142,4 +142,3 @@ structured JSON: `{"code": "<stable-slug>", "message": "<human-readable>"}`.
 | `upstream_error` | GTI answered 5xx | transient; retry later |
 | `network_error` | the exchange failed | check connectivity/proxy |
 | `decode_error` | 2xx with an undocumented body | upstream drift — report it |
-| `unknown_tool` | the tool name does not exist | use a tool listed above |

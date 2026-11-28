@@ -30,7 +30,6 @@ const (
 // vocabulary, so an agent sees one set end to end.
 const (
 	CodeInvalidArgument = "invalid_argument"
-	CodeUnknownTool     = "unknown_tool"
 )
 
 // Engine is the subset of the shared core the tools need. Both faces go
@@ -372,9 +371,9 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 	case ToolCacheStatus:
 		return s.cacheStatus()
 	default:
-		// get_usage never reaches here: it returns Markdown and is answered
-		// before dispatch.
-		return nil, &argError{code: CodeUnknownTool, msg: "unknown tool: " + name + " (call get_usage for the tool list)"}
+		// Not reached: the protocol layer refuses a tool it did not register
+		// (-32602), so an unknown tool never reaches the model as a result.
+		return nil, fmt.Errorf("unknown tool: %s", name)
 	}
 }
 
