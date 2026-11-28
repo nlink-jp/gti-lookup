@@ -25,9 +25,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
     refused with -32602 (an unknown method was -32601);
   - `arguments` that is not an object is refused with -32602;
   - a request with `"id":null` gets -32600 (a `tools/call` with a null id was
-    taken for a notification and not answered), and so does one without
+    taken for a notification and not answered, and `initialize`, `ping` and
+    `tools/list` were answered with a null id), and so does one without
     `"jsonrpc":"2.0"`;
-  - a batch gets -32600 (it was a parse error);
+  - a batch gets -32600 (it was a parse error); a parse error is answered
+    "parse error" without the decoder's detail;
   - a line over 16 MiB gets -32600 and reading goes on (it ended the server
     with an error);
   - a panic in a tool is answered -32603 and the server goes on (it crashed);
@@ -35,8 +37,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
     "server busy";
   - `notifications/cancelled` now cancels the call.
     A cancelled call stops its Google Threat Intelligence request (a test pins
-    it). A degraded result is never cached, and the cache is written whole to
-    a temporary file and renamed, so no entry is ever partial.
+    that the engine's ctx ends), and a cancellation at a later stage stops the
+    call rather than building an incomplete answer. A degraded result is never
+    cached, and the cache is written whole to a temporary file and renamed, so
+    no entry is ever partial.
 
   Requests piped in are still all answered before the server exits at end of
   input.
