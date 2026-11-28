@@ -98,6 +98,11 @@ gti-lookup version
 
 ## MCP server
 
+The server speaks both eras of the protocol: the 2026-07-28 revision (clients
+that probe with `server/discover`) and the earlier `initialize` handshake
+(2025-11-25, 2025-06-18, 2024-11-05). Requests piped in are all answered before
+it exits at end of input.
+
 `gti-lookup mcp` speaks MCP over stdio and exposes `search_threats`,
 `search_iocs`, `get_threat`, `get_threat_related`, `get_threat_mitre_tree`,
 `lookup_ioc`, `get_ioc_related`, `get_file_behaviour`,

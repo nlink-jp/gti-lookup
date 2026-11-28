@@ -97,6 +97,10 @@ gti-lookup version
 
 ## MCP サーバ
 
+サーバーは、プロトコルの新旧両方の時代を話します。2026-07-28 版（`server/discover` で探るクライアント）と、
+それより前の `initialize` の握手（2025-11-25・2025-06-18・2024-11-05）です。パイプで流し込んだ要求には、
+入力の終わりで終了する前にすべて答えます。
+
 `gti-lookup mcp` は stdio で MCP を話し、`search_threats` / `search_iocs` /
 `get_threat` / `get_threat_related` / `get_threat_mitre_tree` /
 `lookup_ioc` / `get_ioc_related` / `get_file_behaviour` /

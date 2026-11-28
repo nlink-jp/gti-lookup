@@ -9,7 +9,7 @@ design; a GTI licence API key is mandatory. Part of
 `nlink-jp/cybersecurity-series`.
 
 - Module path: `github.com/nlink-jp/gti-lookup`
-- Language: Go 1.27.4+, standard library only
+- Language: Go 1.27.4+, no third-party dependencies: the standard library and the organization's module `github.com/nlink-jp/mcp` (organization ADR-030; ADR-0001)
 - Design authority: `docs/ja/gti-lookup-rfp.ja.md` (RFP; English mirror in
   `docs/en/`)
 
@@ -80,6 +80,15 @@ path), MITRE tree, behaviour index + one section page, intelligence search
 `IOCRelated`, the single-ruleset `HuntingRuleset`, IP and domain lookups.
 
 ## Gotchas
+
+- **The MCP protocol is nlink-jp/mcp's** (ADR-0001, organization ADR-030 §6).
+  `internal/mcp` never handles `initialize` or `server/discover` itself: `Serve`
+  registers `toolDefinitions()` on a `server.ToolServer` and each handler calls
+  `callTool`. Tests replay their requests through the module's `client`
+  (`clienttest_test.go`) and run its three probe clients; do not write the
+  handshake by hand in a test. Before initialize, `tools/*` is -32602 — the
+  module's rule, not a defect. Argument names are matched exactly
+  (`decodeArgs`, `argNames`).
 
 - `config.Load` succeeds **without** an API key on purpose: cache inspection
   and the MCP handshake must work key-less. The refusal lives in
