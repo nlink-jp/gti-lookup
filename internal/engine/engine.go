@@ -339,6 +339,11 @@ func (e *Engine) LookupIOC(ctx context.Context, value string, opts IOCOptions) (
 			"limit":      {strconv.Itoa(limit)},
 		})
 		if err != nil {
+			// A cancellation is not a failed lookup: the caller abandoned the
+			// call, so no degraded answer is built (server-migration §5).
+			if cerr := ctx.Err(); cerr != nil {
+				return nil, false, cerr
+			}
 			// The report stands, but the actor context — the point of this
 			// tool — is missing. Say so, and never cache the degraded answer.
 			res.Incomplete = true
