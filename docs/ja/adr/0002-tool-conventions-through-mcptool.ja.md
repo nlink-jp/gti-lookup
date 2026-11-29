@@ -69,6 +69,7 @@ mcptool の移行の方針（`docs/ja/migration.ja.md`、v0.1.5 まで）に従�
 - 呼び出し側の誤りでも GTI の誤りでもない失敗（結果を書き出せない、内部の誤り）が `invalid_argument` で返り、正しい引数を直せと読ませていた。`internal_error` にした（上の 2）。
 - 振る舞いの要約や MITRE の木が JSON の文書として読めないとき、それは GTI の側の失敗なのに `invalid_argument` で返っていた。MCP は正しい引数を直せと読ませ、CLI は使い方の誤りの終了コード（2）で終わっていた。`decode_error` にした（`fix(engine)` のコミット）。
 - 他のホストへのリダイレクトが `x-apikey` の見出しを運んでいた（net/http は、`Authorization`・`Cookie` 以外の独自の見出しをリダイレクト先へそのまま送る。試験で実測した）。他のホストへのリダイレクトでは鍵を落とし、https から http へのリダイレクトは断るようにした（`security(gti)` のコミット）。
+- MCP サーバの診断（読めない標準入力、壊れた要求）が、`mcp` サブコマンドに渡した stderr ではなく、プロセスの stderr に出ていた（vpn-lookup が v0.2.0 で直したのと同じ不具合）。`Server.Log` で受け取り、サブコマンドの stderr に出すようにした（`fix(mcp)` のコミット。独立検証で見つかった）。
 
 ## Consequences
 

@@ -69,6 +69,7 @@ These changes go in one commit. Each comes from replacing the shell with mcptool
 - A failure that was neither the caller's nor GTI's (a result that could not be encoded, an internal error) came back as `invalid_argument`, telling the caller to fix arguments that were fine. It is `internal_error` (item 2 above).
 - A behaviour summary or a MITRE tree that does not decode as a JSON document — GTI's failure — came back as `invalid_argument`: the MCP tools told the caller to fix arguments that were fine, and the CLI exited with the usage-error code (2). It is `decode_error` (the `fix(engine)` commit).
 - A redirect to another host carried the `x-apikey` header (net/http forwards custom headers other than `Authorization` and `Cookie` to the redirect's host; measured in a test). A redirect to another host now drops the key, and one from https to http is refused (the `security(gti)` commit).
+- The MCP server's diagnostics (a stdin that cannot be read, a malformed request) went to the process's stderr, not to the one the `mcp` subcommand was given (the defect vpn-lookup fixed in v0.2.0). They come in through `Server.Log` and go to the subcommand's stderr (the `fix(mcp)` commit; found by the independent pass).
 
 ## Consequences
 
