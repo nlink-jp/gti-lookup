@@ -38,8 +38,8 @@ mcptool の移行の方針（`docs/ja/migration.ja.md`、v0.1.5 まで）に従�
 | GTI の失敗 | `auth_error`・`forbidden`・`not_found`・`bad_request`・`quota_exceeded`・`upstream_error`・`network_error`・`decode_error` | いまのまま | — |
 | 結果を書き出せない・内部の誤り | `invalid_argument` | `internal_error`（mcptool） | — |
 
-   - 文言は、いまの文をそのまま使う（エンジンの検査の文も、そのまま）。必須の引数の無い呼び出しは mcptool が断るので、その文言は mcptool の `missing required argument "…"` になる。
-   - エンジンは、`invalid_argument` の誤り（`engine.Error`）に、断った引数の名前（`Arg`）を持たせる。ハンドラはそれを `invalid_arguments` と `details.argument` に直すだけで、検査を写さない。エンジンのコードはいまのままなので、CLI のコードと終了コードは変わらない。
+   - 文言は、いまの文をそのまま使う（エンジンの検査の文も、そのまま）。必須の引数の無い呼び出しは mcptool が断るので、その文言は mcptool の `missing required argument "…"` になる。結果を書き出せないときの文言は、`encode result: …` から mcptool の `the result could not be encoded` になる。
+   - エンジンは、`invalid_argument` の誤り（`engine.Error`）に、断った引数の名前（`Arg`）を持たせる。ハンドラはそれを `invalid_arguments` と `details.argument` に直すだけで、検査を写さない。エンジンのコードはいまのままなので、CLI のコードと終了コードは変わらない（読めない文書を `decode_error` にした `fix(engine)` を除く）。
    - エンジンと GTI のほかのコードは、そのまま返す。どちらでもない誤りは、mcptool の `internal_error` にする。
    - `get_usage` は、これまでどおり説明書を平文で返す（`mcptool.Text`）。
 3. **起動（方針 §2.3）**: `runMCP` は `(*Server).Build` でサーバを作り、`serve.Run` で動かす。`notifyContext` は消す。信号の試験は `serve.NotifyContext` の差し替え口で行い、入出力は `serve.Options` で渡す。mcptool の既定の選択肢（`Workers` 1、`QueueDepth` 256、Warn 以上を stderr に出すログ）は、いままでの値と同じである（ADR-0001 の決定 2）。取り消しは、これまでどおり呼び出しの ctx でエンジンを止める（ADR-0001 の決定 5）。`Serve` の「入力が nil なら断る」検査は、`serve.Run` が nil を標準入力として扱うので消す（`runMCP` はいつも入力を渡す）。
@@ -57,7 +57,7 @@ mcptool の移行の方針（`docs/ja/migration.ja.md`、v0.1.5 まで）に従�
 - 値の JSON が 1 行になる（字下げをやめる）。値は同じ。
 - `<`・`>`・`&` が逃がされずに届く。`\u003c`・`\u003e`・`\u0026` ではなく、そのまま届く。値は同じ。具体的には次のものである。
   - 結果の値: GTI が返す報告・IOC の属性・ルールの本文・振る舞いの節などの文。
-  - 誤りの文: GTI の誤りの本文、呼び出し側の `value`・`id` を引用する検査の文。
+  - 誤りの文: GTI の誤りの本文、200 で JSON でない本文が返ったときの読み取りの誤りの文（HTML のページなら `invalid character '<' …`）、`network_error` の文に入る要求の URL（問い合わせは `&` を含む）、呼び出し側の `value`・`id`・`collection_type`・`order_by`・`relationship`・`relationship_other`・`section` を引用する検査の文、呼び出し側の名前を引用する mcptool の `unknown argument "…"`。
 - 引数の誤りのコードが、上の表のとおりになり、`details.argument` に名前が入る。未知の名前・型の誤りの文言は `unknown argument "…"`・`argument "…" must be …` になる。
 - 誤りが重なった呼び出しで、最初に返す誤りが変わりうる（未知 → 必須 → 型の順）。
 - 説明書（`usage.md`）の回復の表を、上のコードで書き直す。

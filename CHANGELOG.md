@@ -21,12 +21,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
     `details.argument` names the argument; the messages are today's, except
     that a missing one is worded `missing required argument "…"` and an
     unknown or wrong-typed one `unknown argument "…"` / `argument "…" must
-    be …`. `missing_api_key` and GTI's own codes stay. The CLI's codes and
-    exit codes are unchanged.
+    be …`; an encode failure is worded mcptool's `the result could not be
+    encoded`. `missing_api_key` and GTI's own codes stay. The CLI's codes and
+    exit codes are unchanged, apart from the decode fix below.
   - Results are JSON on one line (no indentation), and `<`, `>` and `&` arrive
     unescaped: in result values (the reports, IOC attributes, rule texts,
     behaviour sections and other text GTI returns) and in error messages
-    (GTI's error text, and those that quote the caller's value or id). The
+    (GTI's error text, the decoder's complaint about an HTML body, a request
+    URL, and those that quote the caller's value, id, collection type, order,
+    relationship, section or argument name). The
     values are the same.
   - With several problems in one call, the first one reported may change
     (unknown → missing → type).

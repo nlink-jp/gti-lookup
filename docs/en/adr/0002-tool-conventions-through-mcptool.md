@@ -38,8 +38,8 @@ Follow mcptool's migration policy (`docs/en/migration.md`, through v0.1.5). The 
 | GTI's failures | `auth_error`, `forbidden`, `not_found`, `bad_request`, `quota_exceeded`, `upstream_error`, `network_error`, `decode_error` | unchanged | — |
 | The result cannot be encoded, an internal error | `invalid_argument` | `internal_error` (mcptool) | — |
 
-   - Messages stay as they are, the engine's checks' included. A call without a required argument is refused by mcptool, so its message is mcptool's `missing required argument "…"`.
-   - The engine's `invalid_argument` errors (`engine.Error`) carry the name of the argument refused (`Arg`). The handler only turns that into `invalid_arguments` and `details.argument`, and copies no check. The engine's codes stay, so the CLI's codes and exit codes do not change.
+   - Messages stay as they are, the engine's checks' included. A call without a required argument is refused by mcptool, so its message is mcptool's `missing required argument "…"`. A result that cannot be encoded is worded mcptool's `the result could not be encoded` instead of `encode result: …`.
+   - The engine's `invalid_argument` errors (`engine.Error`) carry the name of the argument refused (`Arg`). The handler only turns that into `invalid_arguments` and `details.argument`, and copies no check. The engine's codes stay, so the CLI's codes and exit codes do not change (apart from the `fix(engine)` that makes an undecodable document `decode_error`).
    - The engine's and GTI's other codes are returned as they are. Anything else is mcptool's `internal_error`.
    - `get_usage` still returns the manual as plain text (`mcptool.Text`).
 3. **Serving (policy §2.3)**: `runMCP` builds the server with `(*Server).Build` and runs it with `serve.Run`. `notifyContext` goes. The signal test uses the `serve.NotifyContext` hook, and the streams are passed in `serve.Options`. mcptool's default options (`Workers` 1, `QueueDepth` 256, a log of Warn and above to stderr) are the values used until now (ADR-0001 decision 2). A cancellation stops the engine through the call's ctx, as before (ADR-0001 decision 5). `Serve`'s refusal of a nil input goes: `serve.Run` takes nil to mean stdin, and `runMCP` always passes an input.
@@ -57,7 +57,7 @@ Follow mcptool's migration policy (`docs/en/migration.md`, through v0.1.5). The 
 - A value's JSON is one line (no more indentation). The values are the same.
 - `<`, `>` and `&` arrive as they are, not as `\u003c`, `\u003e`, `\u0026`. The values are the same. Concretely:
   - result values: the reports, IOC attributes, rule texts, behaviour sections and other text GTI returns.
-  - error texts: GTI's error bodies, and the checks' messages that quote the caller's `value` or `id`.
+  - error texts: GTI's error bodies; the decoder's message when a 200 carries a body that is not JSON (`invalid character '<' …` for an HTML page); the request URL in a `network_error` message (a query holds `&`); the checks' messages that quote the caller's `value`, `id`, `collection_type`, `order_by`, `relationship`, `relationship_other` or `section`; mcptool's `unknown argument "…"`, which quotes the caller's name.
 - Argument errors take the codes in the table above, with the name in `details.argument`. An unknown name or a wrong type reads `unknown argument "…"` or `argument "…" must be …`.
 - In a call with several errors, the one reported first may change (unknown, then required, then type).
 - The recovery table in the manual (`usage.md`) is rewritten with the codes above.
