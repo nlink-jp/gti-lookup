@@ -36,7 +36,13 @@ func TestEveryEngineErrorKeepsItsMeaning(t *testing.T) {
 	}{
 		{&engine.Error{Code: engine.CodeInvalidArgument, Arg: "limit", Message: "limit must be between 1 and 40 (got 99)"}, mcptool.CodeInvalidArguments, "limit"},
 		{&engine.Error{Code: engine.CodeMissingKey, Message: "no GTI licence key is configured"}, engine.CodeMissingKey, ""},
+		{&gti.Error{Code: gti.CodeAuth, Message: "the key was refused"}, gti.CodeAuth, ""},
+		{&gti.Error{Code: gti.CodeForbid, Message: "not in this licence"}, gti.CodeForbid, ""},
+		{&gti.Error{Code: gti.CodeNotFound, Message: "no such object"}, gti.CodeNotFound, ""},
+		{&gti.Error{Code: gti.CodeBadReq, Message: "query rejected"}, gti.CodeBadReq, ""},
 		{&gti.Error{Code: gti.CodeQuota, Message: "quota <&> spent"}, gti.CodeQuota, ""},
+		{&gti.Error{Code: gti.CodeUpstream, Message: "HTTP 503"}, gti.CodeUpstream, ""},
+		{&gti.Error{Code: gti.CodeNetwork, Message: "exchange failed"}, gti.CodeNetwork, ""},
 		{&gti.Error{Code: gti.CodeDecode, Message: "not JSON"}, gti.CodeDecode, ""},
 		{errors.New("something else"), mcptool.CodeInternal, ""},
 	} {
