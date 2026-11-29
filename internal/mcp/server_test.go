@@ -3,9 +3,11 @@ package mcp
 import (
 	"context"
 	"encoding/json"
-	"io"
 	"strings"
 	"testing"
+
+	"github.com/nlink-jp/mcp/client"
+	"github.com/nlink-jp/mcptool"
 
 	"github.com/nlink-jp/gti-lookup/internal/cache"
 	"github.com/nlink-jp/gti-lookup/internal/config"
@@ -131,9 +133,7 @@ func testServerWith(t *testing.T, eng Engine) *Server {
 // side validation paths a schema-checking client would never exercise.
 func serve(t *testing.T, s *Server, frames ...string) []map[string]any {
 	t.Helper()
-	out := serveOverClient(t, func(ctx context.Context, in io.Reader, w io.Writer) error {
-		return s.Serve(ctx, in, w)
-	}, strings.Join(frames, "\n"))
+	out := serveOverClient(t, openWith(t, s, client.Options{}), strings.Join(frames, "\n"))
 	var resps []map[string]any
 	dec := json.NewDecoder(out)
 	for dec.More() {
@@ -235,12 +235,15 @@ func TestMistypedArgumentIsRejected(t *testing.T) {
 	if !isErr {
 		t.Fatalf("mistyped argument was accepted: %s", text)
 	}
-	var payload map[string]string
+	var payload struct {
+		Code, Message string
+		Details       map[string]any
+	}
 	if err := json.Unmarshal([]byte(text), &payload); err != nil {
 		t.Fatalf("tool error is not structured JSON: %s", text)
 	}
-	if payload["code"] != CodeInvalidArgument || !strings.Contains(payload["message"], "fulll") {
-		t.Errorf("error does not name the bad field: %v", payload)
+	if payload.Code != mcptool.CodeInvalidArguments || payload.Details["argument"] != "fulll" || payload.Message != `unknown argument "fulll"` {
+		t.Errorf("error does not name the bad field: %+v", payload)
 	}
 }
 

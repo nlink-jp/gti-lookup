@@ -52,9 +52,12 @@ const (
 	CodeInvalidArgument = "invalid_argument"
 )
 
-// Error is a structured engine error.
+// Error is a structured engine error. Arg names the argument an
+// invalid_argument refusal is about (limit, id, value, query, …), so a caller
+// that names arguments — the MCP tools — need not run the checks again.
 type Error struct {
 	Code    string
+	Arg     string
 	Message string
 }
 
@@ -110,7 +113,7 @@ func (e *Engine) resolveLimit(limit int) (int, error) {
 		limit = e.cfg.DefaultLimit
 	}
 	if limit < 1 || limit > MaxLimit {
-		return 0, &Error{Code: CodeInvalidArgument,
+		return 0, &Error{Code: CodeInvalidArgument, Arg: "limit",
 			Message: fmt.Sprintf("limit must be between 1 and %d (got %d)", MaxLimit, limit)}
 	}
 	return limit, nil
@@ -161,18 +164,18 @@ func (e *Engine) SearchThreats(ctx context.Context, query string, opts SearchOpt
 		return nil, err
 	}
 	if opts.CollectionType != "" && !CollectionTypeSet[opts.CollectionType] {
-		return nil, &Error{Code: CodeInvalidArgument,
+		return nil, &Error{Code: CodeInvalidArgument, Arg: "collection_type",
 			Message: fmt.Sprintf("unknown collection_type %q; one of: %s", opts.CollectionType, collectionTypesJoined)}
 	}
 	if query == "" && opts.CollectionType == "" {
-		return nil, &Error{Code: CodeInvalidArgument,
+		return nil, &Error{Code: CodeInvalidArgument, Arg: "query",
 			Message: "give a query, a collection_type, or both — an unfiltered search of the whole catalogue answers nothing useful"}
 	}
 	if opts.OrderBy == "" {
 		opts.OrderBy = "relevance-"
 	}
 	if !orderPattern.MatchString(opts.OrderBy) {
-		return nil, &Error{Code: CodeInvalidArgument,
+		return nil, &Error{Code: CodeInvalidArgument, Arg: "order_by",
 			Message: fmt.Sprintf("order_by %q is not an order key (e.g. relevance-, creation_date+)", opts.OrderBy)}
 	}
 	limit, err := e.resolveLimit(opts.Limit)
@@ -223,7 +226,7 @@ func (e *Engine) Threat(ctx context.Context, id string, opts ThreatOptions) (*Th
 		return nil, err
 	}
 	if !collectionIDPattern.MatchString(id) {
-		return nil, &Error{Code: CodeInvalidArgument,
+		return nil, &Error{Code: CodeInvalidArgument, Arg: "id",
 			Message: fmt.Sprintf("%q is not a collection id (e.g. threat-actor--<uuid>, report--<hash>)", id)}
 	}
 
@@ -264,7 +267,7 @@ func (e *Engine) ThreatRelated(ctx context.Context, id string, opts RelatedOptio
 		return nil, err
 	}
 	if !collectionIDPattern.MatchString(id) {
-		return nil, &Error{Code: CodeInvalidArgument,
+		return nil, &Error{Code: CodeInvalidArgument, Arg: "id",
 			Message: fmt.Sprintf("%q is not a collection id (e.g. threat-actor--<uuid>, report--<hash>)", id)}
 	}
 	rel, err := resolveRelationship(opts, CollectionRelationshipSet)
@@ -300,7 +303,7 @@ func (e *Engine) LookupIOC(ctx context.Context, value string, opts IOCOptions) (
 	}
 	ind, err := indicator.Classify(value)
 	if err != nil {
-		return nil, &Error{Code: CodeInvalidArgument, Message: err.Error()}
+		return nil, &Error{Code: CodeInvalidArgument, Arg: "value", Message: err.Error()}
 	}
 	limit, err := e.resolveLimit(opts.Limit)
 	if err != nil {
@@ -365,7 +368,7 @@ func (e *Engine) IOCRelated(ctx context.Context, value string, opts RelatedOptio
 	}
 	ind, err := indicator.Classify(value)
 	if err != nil {
-		return nil, &Error{Code: CodeInvalidArgument, Message: err.Error()}
+		return nil, &Error{Code: CodeInvalidArgument, Arg: "value", Message: err.Error()}
 	}
 	rel, err := resolveRelationship(opts, IOCRelationshipSet)
 	if err != nil {
@@ -396,10 +399,10 @@ func (e *Engine) SearchIOCs(ctx context.Context, query string, opts IOCSearchOpt
 		return nil, err
 	}
 	if query == "" {
-		return nil, &Error{Code: CodeInvalidArgument, Message: "an intelligence search needs a query"}
+		return nil, &Error{Code: CodeInvalidArgument, Arg: "query", Message: "an intelligence search needs a query"}
 	}
 	if opts.OrderBy != "" && !orderPattern.MatchString(opts.OrderBy) {
-		return nil, &Error{Code: CodeInvalidArgument,
+		return nil, &Error{Code: CodeInvalidArgument, Arg: "order_by",
 			Message: fmt.Sprintf("order_by %q is not an order key (e.g. last_submission_date-)", opts.OrderBy)}
 	}
 	limit, err := e.resolveLimit(opts.Limit)
@@ -454,14 +457,14 @@ func (e *Engine) FileBehaviour(ctx context.Context, value string, opts Behaviour
 	}
 	ind, err := indicator.Classify(value)
 	if err != nil {
-		return nil, &Error{Code: CodeInvalidArgument, Message: err.Error()}
+		return nil, &Error{Code: CodeInvalidArgument, Arg: "value", Message: err.Error()}
 	}
 	if ind.Kind != indicator.File {
-		return nil, &Error{Code: CodeInvalidArgument,
+		return nil, &Error{Code: CodeInvalidArgument, Arg: "value",
 			Message: fmt.Sprintf("behaviour reports exist for files only; %q is a %s", value, ind.Kind)}
 	}
 	if opts.Offset < 0 {
-		return nil, &Error{Code: CodeInvalidArgument, Message: "offset cannot be negative"}
+		return nil, &Error{Code: CodeInvalidArgument, Arg: "offset", Message: "offset cannot be negative"}
 	}
 	limit, err := e.resolveLimit(opts.Limit)
 	if err != nil {
@@ -498,7 +501,7 @@ func (e *Engine) FileBehaviour(ctx context.Context, value string, opts Behaviour
 
 	v, ok := summary[opts.Section]
 	if !ok {
-		return nil, &Error{Code: CodeInvalidArgument,
+		return nil, &Error{Code: CodeInvalidArgument, Arg: "section",
 			Message: fmt.Sprintf("no section %q in this summary; sections: %s", opts.Section, strings.Join(sectionNames(summary), ", "))}
 	}
 	var items []any
@@ -571,7 +574,7 @@ func (e *Engine) ThreatMitreTree(ctx context.Context, id string, opts ThreatOpti
 		return nil, err
 	}
 	if !collectionIDPattern.MatchString(id) {
-		return nil, &Error{Code: CodeInvalidArgument,
+		return nil, &Error{Code: CodeInvalidArgument, Arg: "id",
 			Message: fmt.Sprintf("%q is not a collection id (e.g. vulnerability--cve-..., alienvault_...)", id)}
 	}
 	key := cache.Key("mitre", id)
@@ -627,7 +630,7 @@ func (e *Engine) HuntingRuleset(ctx context.Context, id string) (*HuntingRuleset
 		return nil, err
 	}
 	if !collectionIDPattern.MatchString(id) {
-		return nil, &Error{Code: CodeInvalidArgument,
+		return nil, &Error{Code: CodeInvalidArgument, Arg: "id",
 			Message: fmt.Sprintf("%q is not a ruleset id (the numeric id from the ruleset list)", id)}
 	}
 	obj, err := e.client.GetObject(ctx, "intelligence/hunting_rulesets/"+id, nil)
@@ -685,20 +688,20 @@ func (e *Engine) fetchRelated(ctx context.Context, basePath, subject, rel string
 func resolveRelationship(opts RelatedOptions, curated map[string]bool) (string, error) {
 	if opts.RelationshipOther != "" {
 		if opts.Relationship != "" {
-			return "", &Error{Code: CodeInvalidArgument,
+			return "", &Error{Code: CodeInvalidArgument, Arg: "relationship_other",
 				Message: "give either relationship or relationship_other, not both"}
 		}
 		if !relationshipPattern.MatchString(opts.RelationshipOther) {
-			return "", &Error{Code: CodeInvalidArgument,
+			return "", &Error{Code: CodeInvalidArgument, Arg: "relationship_other",
 				Message: fmt.Sprintf("%q is not a relationship name (lowercase letters, digits, underscores)", opts.RelationshipOther)}
 		}
 		return opts.RelationshipOther, nil
 	}
 	if opts.Relationship == "" {
-		return "", &Error{Code: CodeInvalidArgument, Message: "relationship is required"}
+		return "", &Error{Code: CodeInvalidArgument, Arg: "relationship", Message: "relationship is required"}
 	}
 	if !curated[opts.Relationship] {
-		return "", &Error{Code: CodeInvalidArgument,
+		return "", &Error{Code: CodeInvalidArgument, Arg: "relationship",
 			Message: fmt.Sprintf("%q is not a curated relationship here; pass it as relationship_other to send it upstream anyway", opts.Relationship)}
 	}
 	return opts.Relationship, nil

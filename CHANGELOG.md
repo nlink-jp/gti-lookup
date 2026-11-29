@@ -6,6 +6,31 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- **The MCP tools run on the organization's tool-conventions module,
+  nlink-jp/mcptool** (ADR-0002, organization ADR-031): arguments are decoded
+  before a tool runs and the server is run by mcptool's `serve.Run`. What a
+  client sees:
+  - **Argument errors have mcptool's two codes**: a required `id`, `value`
+    or `query` left out (or `null`) is `missing_argument`; an argument the
+    engine refuses (a path-shaped `id`, an unparseable `value`, a `limit` out
+    of range, an unknown `collection_type`, `order_by`, `relationship` or
+    behaviour `section`, a negative `offset`), an unknown argument or a wrong
+    type is `invalid_arguments` — in place of `invalid_argument`.
+    `details.argument` names the argument; the messages are today's, except
+    that a missing one is worded `missing required argument "…"` and an
+    unknown or wrong-typed one `unknown argument "…"` / `argument "…" must
+    be …`. `missing_api_key` and GTI's own codes stay. The CLI's codes and
+    exit codes are unchanged.
+  - Results are JSON on one line (no indentation), and `<`, `>` and `&` arrive
+    unescaped: in result values (the reports, IOC attributes, rule texts,
+    behaviour sections and other text GTI returns) and in error messages
+    (GTI's error text, and those that quote the caller's value or id). The
+    values are the same.
+  - With several problems in one call, the first one reported may change
+    (unknown → missing → type).
+
 ### Security
 
 - **A redirect to another host no longer carries the API key.** net/http
@@ -18,6 +43,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- A failure that was neither the caller's nor GTI's (a result that could not
+  be encoded, an internal error) came back as `invalid_argument`, telling the
+  caller to fix arguments that were fine. It is `internal_error`.
 - **A behaviour summary or a MITRE tree that is not a JSON document is
   `decode_error`**, upstream's failure. It was `invalid_argument`, so the MCP
   tools told the caller to fix arguments that were fine, and the CLI exited

@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"io"
 	"testing"
 	"time"
 
@@ -27,9 +26,7 @@ func (w *waitingEngine) LookupIOC(ctx context.Context, _ string, _ engine.IOCOpt
 func TestACancelledCallCancelsTheEngine(t *testing.T) {
 	w := &waitingEngine{cancelled: make(chan error, 1)}
 	s := testServerWith(t, w)
-	cl := openWith(t, func(ctx context.Context, in io.Reader, out io.Writer) error {
-		return s.Serve(ctx, in, out)
-	}, client.Options{CancelNotice: true})
+	cl := openWith(t, s, client.Options{CancelNotice: true})
 	ctx, cancel := context.WithTimeout(context.Background(), 150*time.Millisecond)
 	defer cancel()
 	if _, err := cl.CallTool(ctx, ToolLookupIOC, json.RawMessage(`{"value":"8.8.8.8"}`), nil); err == nil {

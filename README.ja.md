@@ -107,7 +107,9 @@ gti-lookup version
 `list_hunting_rulesets` / `get_hunting_ruleset` / `cache_status` /
 `get_usage` を公開します。`get_usage` が返す組み込みマニュアルが正典の
 ツールリファレンスで、エラー回復表も含みます。ツールエラーは構造化 JSON
-（`{code, message}`）。大きな応答はツール境界で予算管理します:
+（`{code, message, details}`）で、引数の誤りは `invalid_arguments`（必須の引数が無ければ
+`missing_argument`）として `details.argument` に名前を挙げます（名前は大文字小文字まで正確に照合）。
+大きな応答はツール境界で予算管理します:
 `get_threat` は description に上限（`description_max` で解除）、
 `get_threat_mitre_tree` は既定コンパクト（`full: true` で解除）、
 `get_file_behaviour` は索引→区画展開の 2 段構えです。

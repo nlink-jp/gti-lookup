@@ -128,12 +128,16 @@ This document. No arguments.
 ## Errors
 
 Tool failures are returned as results (`isError: true`) whose text content is
-structured JSON: `{"code": "<stable-slug>", "message": "<human-readable>"}`.
+structured JSON: `{"code": "<stable-slug>", "message": "<human-readable>", "details": ...}`;
+an argument error names the argument in `details.argument`. Argument names
+match exactly, case included.
 
 | code | meaning | recovery |
 |---|---|---|
 | `missing_api_key` | no GTI licence key is configured | set `[api] key` in `~/.config/gti-lookup/config.toml` or `GTI_LOOKUP_API_KEY`; there is no anonymous mode |
-| `invalid_argument` | an argument failed validation (bad type, unknown field, path-shaped id, uncurated relationship, unknown behaviour section) | fix the argument the message names — a wrong behaviour section is answered with the real section list |
+| `invalid_arguments` | an argument failed validation (an unknown name, a wrong JSON type, a path-shaped `id`, an unparseable `value`, a `limit` out of range, an uncurated `relationship`, an unknown behaviour `section`); `details.argument` names it | fix that argument — a wrong behaviour section is answered with the real section list |
+| `missing_argument` | a required argument (`id`, `value`, `query`) was left out; `details.argument` names it | give it |
+| `internal_error` | a failure of the server's own (a result that could not be encoded) | report it; calling again will not help |
 | `auth_error` | GTI rejected the key (401) | the key is wrong or revoked — verify it |
 | `forbidden` | the licence does not cover this endpoint (403) | Enterprise-gated content — out of this tool's scope |
 | `not_found` | the object does not exist upstream (404) | for IOCs this can simply mean GTI has never seen it — a finding, not a failure |

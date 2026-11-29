@@ -109,7 +109,10 @@ it exits at end of input.
 `list_hunting_rulesets`, `get_hunting_ruleset`, `cache_status` and
 `get_usage`. `get_usage` returns the embedded manual and is the canonical
 tool reference, including the error-recovery table. Tool errors are
-structured JSON (`{code, message}`), and large answers are budgeted at the
+structured JSON (`{code, message, details}`) — an argument error is
+`invalid_arguments` (or `missing_argument` for a required one left out),
+naming the argument in `details.argument`, names matched exactly — and
+large answers are budgeted at the
 tool boundary: `get_threat` caps descriptions (escapable via
 `description_max`), `get_threat_mitre_tree` is compact by default
 (`full: true` escapes), and `get_file_behaviour` serves an index before
