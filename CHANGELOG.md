@@ -16,6 +16,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   redirect within the API's own host works as before. This covers the CLI and
   the MCP server alike.
 
+### Fixed
+
+- **A behaviour summary or a MITRE tree that is not a JSON document is
+  `decode_error`**, upstream's failure. It was `invalid_argument`, so the MCP
+  tools told the caller to fix arguments that were fine, and the CLI exited
+  with the usage-error code (2) instead of the upstream-failure one (1).
+
 ## [0.2.0] - 2026-11-28
 
 ### Added

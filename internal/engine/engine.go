@@ -546,7 +546,7 @@ func (e *Engine) behaviourSummary(ctx context.Context, hash string, refresh bool
 	}
 	var m map[string]any
 	if err := json.Unmarshal(raw, &m); err != nil {
-		return nil, &Error{Code: CodeInvalidArgument, Message: "behaviour summary is not a document: " + err.Error()}
+		return nil, &Error{Code: gti.CodeDecode, Message: "behaviour summary is not a document: " + err.Error()}
 	}
 	_ = e.store.Put(key, raw, e.now())
 	return m, nil
@@ -582,7 +582,7 @@ func (e *Engine) ThreatMitreTree(ctx context.Context, id string, opts ThreatOpti
 		}
 		var tree map[string]any
 		if err := json.Unmarshal(raw, &tree); err != nil {
-			return nil, false, &Error{Code: CodeInvalidArgument, Message: "mitre tree is not a document: " + err.Error()}
+			return nil, false, &Error{Code: gti.CodeDecode, Message: "mitre tree is not a document: " + err.Error()}
 		}
 		return &MitreTree{ID: id, Tree: tree}, true, nil
 	})
