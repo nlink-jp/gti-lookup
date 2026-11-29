@@ -71,8 +71,27 @@ func New(baseURL, apiKey string, timeout time.Duration, userAgent string) *Clien
 		baseURL: strings.TrimRight(baseURL, "/"),
 		apiKey:  apiKey,
 		ua:      userAgent,
-		hc:      &http.Client{Timeout: timeout},
+		hc:      &http.Client{Timeout: timeout, CheckRedirect: keyStaysHome},
 	}
+}
+
+// keyStaysHome is the client's redirect policy. net/http forwards a custom
+// header such as x-apikey to whatever host a redirect names — it strips only
+// Authorization and Cookie — so a redirect to another host drops the key, and
+// one from https to http is refused. A redirect within the API's own host
+// keeps working, key and all.
+func keyStaysHome(req *http.Request, via []*http.Request) error {
+	if len(via) >= 10 {
+		return errors.New("gti: stopped after 10 redirects")
+	}
+	first := via[0]
+	if first.URL.Scheme == "https" && req.URL.Scheme != "https" {
+		return errors.New("gti: refused a redirect from https to " + req.URL.Scheme)
+	}
+	if req.URL.Host != first.URL.Host {
+		req.Header.Del("x-apikey")
+	}
+	return nil
 }
 
 // Object is one API object: {id, type, attributes}.

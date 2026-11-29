@@ -206,3 +206,76 @@ func TestURLIDIsUnpaddedBase64URL(t *testing.T) {
 		t.Error("distinct URLs collided")
 	}
 }
+
+// net/http forwards a custom header to whatever host a redirect names, so a
+// redirect to another host must not carry the key; one within the API's host
+// keeps it.
+func TestARedirectToAnotherHostDropsTheKey(t *testing.T) {
+	const key = "k3y-SECRET-value"
+	var gotKey []string
+	elsewhere := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotKey = append(gotKey, r.Header.Get("x-apikey"))
+		_, _ = w.Write([]byte(`{"data":{"id":"x","type":"domain","attributes":{}}}`))
+	}))
+	defer elsewhere.Close()
+	var sameHostKey string
+	var api *httptest.Server
+	api = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case strings.HasPrefix(r.URL.Path, "/moved/"):
+			sameHostKey = r.Header.Get("x-apikey")
+			_, _ = w.Write([]byte(`{"data":{"id":"x","type":"domain","attributes":{}}}`))
+		case strings.Contains(r.URL.Path, "away"):
+			http.Redirect(w, r, elsewhere.URL+r.URL.Path, http.StatusFound)
+		default:
+			http.Redirect(w, r, api.URL+"/moved"+r.URL.Path, http.StatusFound)
+		}
+	}))
+	defer api.Close()
+	c := New(api.URL, key, 5*time.Second, "gti-lookup/test")
+	_, _ = c.GetObject(context.Background(), "domains/away.example", nil)
+	if len(gotKey) == 0 {
+		t.Fatal("the redirect was not followed; the test proves nothing")
+	}
+	for _, k := range gotKey {
+		if k != "" {
+			t.Errorf("the key reached the host the redirect named: %q", k)
+		}
+	}
+	if _, err := c.GetObject(context.Background(), "domains/here.example", nil); err != nil {
+		t.Fatalf("a same-host redirect failed: %v", err)
+	}
+	if sameHostKey != key {
+		t.Errorf("a same-host redirect lost the key: %q", sameHostKey)
+	}
+}
+
+// The redirect policy itself: another host loses the key, the same host keeps
+// it, a downgrade to http is refused, and the chain is bounded.
+func TestKeyStaysHome(t *testing.T) {
+	mk := func(u string) *http.Request {
+		r, err := http.NewRequest(http.MethodGet, u, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		r.Header.Set("x-apikey", "k")
+		return r
+	}
+	first := mk("https://www.virustotal.com/api/v3/domains/x")
+	if r := mk("https://cdn.example/x"); keyStaysHome(r, []*http.Request{first}) != nil || r.Header.Get("x-apikey") != "" {
+		t.Error("a redirect to another host kept the key")
+	}
+	if r := mk("https://www.virustotal.com/other"); keyStaysHome(r, []*http.Request{first}) != nil || r.Header.Get("x-apikey") != "k" {
+		t.Error("a redirect within the host lost the key")
+	}
+	if keyStaysHome(mk("http://www.virustotal.com/x"), []*http.Request{first}) == nil {
+		t.Error("a redirect from https to http was followed")
+	}
+	via := make([]*http.Request, 10)
+	for i := range via {
+		via[i] = first
+	}
+	if keyStaysHome(mk("https://www.virustotal.com/x"), via) == nil {
+		t.Error("an eleventh redirect was followed")
+	}
+}
