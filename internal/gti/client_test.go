@@ -279,3 +279,21 @@ func TestKeyStaysHome(t *testing.T) {
 		t.Error("an eleventh redirect was followed")
 	}
 }
+
+// The policy compares each hop with the request the caller made, not with
+// the hop before it: net/http copies the first request's headers onto every
+// hop, so a second hop on the foreign host must lose the key again.
+func TestKeyStaysHomeOnEveryHop(t *testing.T) {
+	mk := func(u string) *http.Request {
+		r, err := http.NewRequest(http.MethodGet, u, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		r.Header.Set("x-apikey", "k")
+		return r
+	}
+	first, away := mk("https://www.virustotal.com/api/v3/domains/x"), mk("https://cdn.example/a")
+	if r := mk("https://cdn.example/b"); keyStaysHome(r, []*http.Request{first, away}) != nil || r.Header.Get("x-apikey") != "" {
+		t.Error("a second hop on the foreign host carried the key")
+	}
+}
