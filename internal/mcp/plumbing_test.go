@@ -91,6 +91,7 @@ func TestEveryArgumentReachesTheEngine(t *testing.T) {
 		{ToolSearchIOCs, `{"query":"q","order_by":"first_submission_date-","limit":6,"refresh":true}`, "SearchIOCs q first_submission_date- 6 true"},
 		{ToolGetThreat, `{"id":"report--x","refresh":true}`, "Threat report--x true"},
 		{ToolGetThreatRelated, `{"id":"report--x","relationship_other":"rel_x","limit":5,"refresh":true}`, "ThreatRelated report--x  rel_x 5 true"},
+		{ToolGetThreatRelated, `{"id":"report--x","relationship":"attack_techniques"}`, "ThreatRelated report--x attack_techniques  0 false"},
 		{ToolGetThreatMitreTree, `{"id":"report--x","refresh":true}`, "ThreatMitreTree report--x true"},
 		{ToolLookupIOC, `{"value":"example.com","full":true,"limit":4,"refresh":true}`, "LookupIOC example.com true 4 true"},
 		{ToolGetIOCRelated, `{"value":"example.com","relationship":"collections","limit":3,"refresh":true}`, "IOCRelated example.com collections  3 true"},
