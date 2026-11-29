@@ -37,6 +37,7 @@ func runMCP(args []string, version string, stdin io.Reader, stdout, stderr io.Wr
 	client := gti.New(cfg.BaseURL, cfg.APIKey, cfg.Timeout, "gti-lookup/"+version)
 
 	srv := &mcp.Server{
+		Log:     stderr,
 		Cfg:     cfg,
 		Cache:   store,
 		Version: version,
