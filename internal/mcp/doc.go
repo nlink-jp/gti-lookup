@@ -1,12 +1,15 @@
 // Package mcp is gti-lookup's stdio MCP server, speaking both eras of the
-// protocol through nlink-jp/mcp's server.ToolServer (ADR-0001), exposing
-// search_threats, get_threat, get_threat_related, lookup_ioc,
-// get_ioc_related, cache_status and get_usage over the shared engine.
+// protocol through nlink-jp/mcp (ADR-0001), on nlink-jp/mcptool's tool
+// conventions (ADR-0002), exposing the twelve tools of toolDefinitions —
+// threat and IOC search, threats with their relations and ATT&CK tree, IOC
+// lookups and relations, file behaviour, the account's hunting rulesets,
+// cache_status and get_usage — over the shared engine.
 //
 // get_usage is canonical: the mcp-tactics skill deliberately documents no
 // parameters, so the embedded manual is what an agent reads before its first
-// call. Tool errors are structured JSON ({code, message}); tool arguments are
-// decoded strictly so a mistyped parameter is surfaced, not swallowed.
+// call. Tool errors are structured JSON ({code, message, details}); mcptool
+// decodes the arguments strictly, so a mistyped parameter is invalid_arguments
+// naming it, not swallowed.
 //
 // The response budget lives at this boundary: get_threat caps the description
 // field (accounted, escapable via description_max) because this is where a

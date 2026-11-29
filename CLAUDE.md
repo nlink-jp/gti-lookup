@@ -30,7 +30,8 @@ make check       # lint + test + build-all
 
 Go 1.27.4+. **No third-party dependencies** — the standard library, plus nlink-jp
 modules written on the same rule (`github.com/nlink-jp/mcp` for the MCP
-protocol, organization ADR-030; ADR-0001).
+protocol, organization ADR-030, ADR-0001; `github.com/nlink-jp/mcptool` for the
+tool conventions, organization ADR-031, ADR-0002).
 
 ## Architecture
 
@@ -42,7 +43,7 @@ internal/cache/         Fixed-TTL JSON-file cache, atomic writes, TTL applied at
 internal/config/        Sectioned-TOML subset + GTI_LOOKUP_* / VT_APIKEY resolution
 internal/engine/        classify → cache → gti → actor-context shaping; shared by CLI + MCP
 internal/app/           Dispatch + search/threat/ioc/cache/mcp; text and JSON rendering
-internal/mcp/           MCP tools on nlink-jp/mcp's server.ToolServer (both eras; ADR-0001); embedded get_usage manual
+internal/mcp/           MCP tools on nlink-jp/mcptool (protocol: nlink-jp/mcp, both eras; ADR-0001, ADR-0002); embedded get_usage manual
 e2e/                    Live tests behind the `e2e` build tag (`make e2e`; network + licence key)
 ```
 
@@ -60,7 +61,9 @@ clocks injected) so tests are deterministic and offline.
   nothing anonymously. Load succeeds without a key (cache inspection and the
   MCP handshake must work), but query commands check `HasKey` and refuse with
   a pointed message. The key is sent only in the `x-apikey` header — never in
-  a URL, never logged. `config.toml` is gitignored.
+  a URL, never logged, and never across a redirect to another host (the
+  client's `keyStaysHome` drops it and refuses https → http).
+  `config.toml` is gitignored.
 - **The default IOC answer is trimmed to actor context** (`gti_assessment` +
   `associations`); the full report is opt-in via `full`. The trimmed default
   is the coexistence line with the sibling lookup tools (malware-lookup,

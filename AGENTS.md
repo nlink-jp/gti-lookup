@@ -9,7 +9,7 @@ design; a GTI licence API key is mandatory. Part of
 `nlink-jp/cybersecurity-series`.
 
 - Module path: `github.com/nlink-jp/gti-lookup`
-- Language: Go 1.27.4+, no third-party dependencies: the standard library and the organization's module `github.com/nlink-jp/mcp` (organization ADR-030; ADR-0001)
+- Language: Go 1.27.4+, no third-party dependencies: the standard library and the organization's modules `github.com/nlink-jp/mcp` for the MCP protocol (organization ADR-030; ADR-0001) and `github.com/nlink-jp/mcptool` for the tool conventions (organization ADR-031; ADR-0002)
 - Design authority: `docs/ja/gti-lookup-rfp.ja.md` (RFP; English mirror in
   `docs/en/`)
 
@@ -41,7 +41,7 @@ internal/app/           CLI dispatch + rendering (search/search-iocs/threat/ioc/
                         behaviour/hunting/cache/mcp/version/help)
 internal/config/        sectioned-TOML subset; GTI_LOOKUP_* / VT_APIKEY env; two TTLs
 internal/cache/         fixed-TTL JSON-file cache, atomic writes, read-time TTL
-internal/mcp/           stdio JSON-RPC 2.0 MCP server; usage.md embedded via go:embed
+internal/mcp/           MCP tools on nlink-jp/mcptool (protocol: nlink-jp/mcp, both eras; ADR-0001, ADR-0002); usage.md embedded via go:embed
 internal/gti/           REST client: GetObject/ListObjects/GetData, x-apikey, stable slugs
 internal/engine/        shared core: classify → cache → gti → shape; honesty rules
 internal/indicator/     input classifier (hash/IP/domain/URL, from shape)
@@ -81,14 +81,27 @@ path), MITRE tree, behaviour index + one section page, intelligence search
 
 ## Gotchas
 
-- **The MCP protocol is nlink-jp/mcp's** (ADR-0001, organization ADR-030 §6).
-  `internal/mcp` never handles `initialize` or `server/discover` itself: `Serve`
-  registers `toolDefinitions()` on a `server.ToolServer` and each handler calls
-  `callTool`. Tests replay their requests through the module's `client`
-  (`clienttest_test.go`) and run its three probe clients; do not write the
-  handshake by hand in a test. Before initialize, `tools/*` is -32602 — the
-  module's rule, not a defect. Argument names are matched exactly
-  (`decodeArgs`, `argNames`).
+- **A redirect must not carry the key.** net/http forwards every header but
+  `Authorization` and `Cookie` to a redirect's host, `x-apikey` included.
+  `gti.New`'s client has `CheckRedirect: keyStaysHome`, which drops the key
+  for another host and refuses https → http;
+  `TestARedirectToAnotherHostDropsTheKey` pins it.
+- **The MCP protocol is nlink-jp/mcp's, the tool conventions nlink-jp/mcptool's**
+  (ADR-0001, ADR-0002; organization ADR-030, ADR-031). `internal/mcp` never
+  handles `initialize` or decodes arguments itself: `(*Server).Build` registers
+  `toolDefinitions()` with `mcptool.Add` / `AddNoArgs` (the argument structs'
+  names must be the schema's — registration checks it), and `runMCP` runs it
+  with `serve.Run`. An engine `invalid_argument` carries the argument in
+  `engine.Error.Arg` and `toolError` maps it to `invalid_arguments` naming it;
+  the engine's and GTI's other codes stay; anything else is `internal_error`.
+  Give a new engine refusal its `Arg`; do not copy an engine check into a
+  handler. A body GTI sends that does not decode is `gti.CodeDecode`, never
+  `invalid_argument`. Tests run on `mcptool/tooltest` (`clienttest_test.go`:
+  `openWith`, `toolErr`, `serveOverClient` for the tests written as request
+  lines, the probe matrix, the schema contract); `usage_test.go` holds the
+  manual to the tools, arguments and codes. Compare codes and messages whole —
+  `invalid_arguments` contains `invalid_argument`, the engine's own code.
+  Before initialize, `tools/*` is -32602 — the module's rule, not a defect.
 
 - `config.Load` succeeds **without** an API key on purpose: cache inspection
   and the MCP handshake must work key-less. The refusal lives in
