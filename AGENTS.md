@@ -9,7 +9,7 @@ design; a GTI licence API key is mandatory. Part of
 `nlink-jp/cybersecurity-series`.
 
 - Module path: `github.com/nlink-jp/gti-lookup`
-- Language: Go 1.27.4+, no third-party dependencies: the standard library and the organization's modules `github.com/nlink-jp/mcp` for the MCP protocol (organization ADR-030; ADR-0001) and `github.com/nlink-jp/mcptool` for the tool conventions (organization ADR-031; ADR-0002)
+- Language: Go 1.27.5+, no third-party dependencies: the standard library and the organization's modules `github.com/nlink-jp/mcp` for the MCP protocol (organization ADR-030; ADR-0001) and `github.com/nlink-jp/mcptool` for the tool conventions (organization ADR-031; ADR-0002)
 - Design authority: `docs/ja/gti-lookup-rfp.ja.md` (RFP; English mirror in
   `docs/en/`)
 
